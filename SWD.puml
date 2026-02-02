@@ -1,0 +1,118 @@
+@startuml
+' =========================
+' Class Diagram - Booking System
+' =========================
+
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+hide circle
+
+' ---------- ENTITIES ----------
+class Hotel <<Entity>> {
+  +hotelId: int
+  +name: String
+  +active: boolean
+  +addRoom(room: Room): void
+  +removeRoom(room: Room): void
+}
+
+class Room <<Entity>> {
+  +roomId: int
+  +price: double
+  +status: String
+  +isAvailable(): boolean
+  +assignType(type: RoomType): void
+}
+
+class RoomType <<Entity>> {
+  +typeId: int
+  +name: String
+  +capacity: int
+  +getDescription(): String
+  +setCapacity(capacity: int): void
+}
+
+class Guest <<Entity>> {
+  +guestId: int
+  +fullName: String
+  +email: String
+  +bookRoom(): void
+  +cancelBooking(): void
+}
+
+class Booking <<Entity>> {
+  +bookingId: int
+  +startDate: Date
+  +endDate: Date
+  +addRoom(room: Room): void
+  +getTotal(): double
+}
+
+' ---------- REPOSITORY ----------
+interface IBookingRepository <<Repository>> {
+  +saveBooking(booking: Booking): void
+  +findBookingById(id: int): Booking
+}
+
+class BookingRepository <<Repository>> {
+  +dataSourceName: String
+  +connectionUrl: String
+  +timeoutMs: int
+  +saveBooking(booking: Booking): void
+  +findBookingById(id: int): Booking
+}
+
+' ---------- SERVICE ----------
+interface IBookingService <<Service>> {
+  +checkAvailability(room: Room, startDate: Date, endDate: Date): boolean
+  +calculateTotal(booking: Booking): double
+  +applyDiscount(total: double): double
+}
+
+class BookingService <<Service>> {
+  +taxRate: double
+  +serviceFee: double
+  +discountRate: double
+  +checkAvailability(room: Room, startDate: Date, endDate: Date): boolean
+  +calculateTotal(booking: Booking): double
+  +applyDiscount(total: double): double
+}
+
+' ---------- CONTROLLER ----------
+class BookingController <<Controller>> {
+  +controllerName: String
+  +version: String
+  +basePath: String
+  +makeReservation(guestId: int, roomIds: List<int>, startDate: Date, endDate: Date): Booking
+  +cancelReservation(bookingId: int): void
+}
+
+' =========================
+' RELATIONSHIPS (with Multiplicity)
+' =========================
+
+' Composition (*--) : Hotel owns Rooms
+Hotel "1" *-- "1..*" Room
+
+' Aggregation (o--) : Room has a RoomType (shared)
+Room "1" o-- "1" RoomType
+
+' Aggregation (o--) : Guest has Bookings
+Guest "1" o-- "0..*" Booking
+
+' Association (-->): Booking is associated with Rooms (one booking may include many rooms)
+Booking "1" --> "1..*" Room
+
+' Realization (<|..): implementations
+IBookingRepository <|.. BookingRepository
+IBookingService     <|.. BookingService
+
+' Dependency (..>): layered dependencies
+BookingService ..> IBookingRepository : uses
+BookingController ..> IBookingService : calls
+
+' (optional) show service touches entities
+BookingService ..> Booking
+BookingService ..> Room
+
+@enduml
